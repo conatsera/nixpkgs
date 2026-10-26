@@ -48,6 +48,8 @@ stdenv.mkDerivation (finalAttrs: {
     # linked everywhere it’s needed in the build. See: https://github.com/krb5/krb5/pull/1564.
     # vendored: https://github.com/krb5/krb5/commit/76d5e90c8a686235b27c6b3934f8295a9c619e5e
     ./add-libkrb5support-to-gssrpc-library-dependencies.patch
+    # https://github.com/krb5/krb5/commit/f5bbfa4821cf590a4748f96d0e016bc0485e95c4
+    ./openssl-4-compat.patch
   ]
   ++ lib.optionals stdenv.hostPlatform.isFreeBSD [
     (fetchpatch {
