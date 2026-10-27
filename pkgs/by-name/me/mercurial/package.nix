@@ -45,10 +45,14 @@ python3Packages.buildPythonApplication (finalAttrs: {
   pname = "mercurial${lib.optionalString fullBuild "-full"}";
   version = "7.2.2";
 
-  src = fetchurl {
-    url = "https://mercurial-scm.org/release/mercurial-${finalAttrs.version}.tar.gz";
-    hash = "sha256-8uyOfu7wUAWRcG03RVXwzrEYgiBo51+jsyvgfdIYT2w=";
-  };
+    src = fetchurl {
+      url = "https://mercurial-scm.org/release/mercurial-${finalAttrs.version}.tar.gz";
+      hash = "sha256-8uyOfu7wUAWRcG03RVXwzrEYgiBo51+jsyvgfdIYT2w=";
+    };
+
+    patches = [
+      ./allow-tls-v1_3.patch
+    ];
 
   pyproject = false;
 
@@ -205,8 +209,10 @@ python3Packages.buildPythonApplication (finalAttrs: {
                 gnupg
               ];
 
-              # https://bz.mercurial-scm.org/show_bug.cgi?id=6887
-              propagatedBuildInputs = [ setuptools ];
+        # https://bz.mercurial-scm.org/show_bug.cgi?id=6887
+        propagatedBuildInputs = [ setuptools ];
+
+        inherit (mercurial) patches;
 
               postPatch = ''
                 patchShebangs .
