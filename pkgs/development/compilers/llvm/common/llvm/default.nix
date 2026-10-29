@@ -168,91 +168,140 @@ stdenv.mkDerivation (
       # !!! TODO: look into upstreaming this patch
       (getVersionFile "llvm/llvm-lit-cfg-add-libs-to-dylib-path.patch")
 
-      # `lit` has a mode where it executes run lines as a shell script which is
-      # constructs; this is problematic for macOS because it means that there's
-      # another process in between `lit` and the binaries being tested. As noted
-      # above, this means that `DYLD_LIBRARY_PATH` is cleared which means that our
-      # tests fail with dyld errors.
-      #
-      # To get around this we patch `lit` to reintroduce `DYLD_LIBRARY_PATH`, when
-      # present in the test configuration.
-      #
-      # It's not clear to me why this isn't an issue for LLVM developers running
-      # on macOS (nothing about this _seems_ nix specific)..
-      (getVersionFile "llvm/lit-shell-script-runner-set-dyld-library-path.patch")
-    ]
-    ++ lib.optionals enablePolly [
-      # Just like the `gnu-install-dirs` patch, but for `polly`.
-      (getVersionFile "llvm/gnu-install-dirs-polly.patch")
-      # Just like the `llvm-lit-cfg` patch, but for `polly`.
-      (getVersionFile "llvm/polly-lit-cfg-add-libs-to-dylib-path.patch")
-    ]
-    ++ lib.optionals (lib.versions.major release_version == "20") [
-      # Test failure on riscv64, fixed in llvm 21
-      # https://github.com/llvm/llvm-project/issues/150818
-      (fetchpatch {
-        url = "https://github.com/llvm/llvm-project/commit/bd49bbaaafc98433a2cb4e95ce25b7a201baf5a5.patch";
-        hash = "sha256-3hkbYPUVRAtWpo5qBmc2jLZLivURMx8T0GQomvNZesc=";
-        stripLen = 1;
-      })
-    ]
-    ++ lib.optionals (lib.versions.major release_version == "21") [
-      # Several LLVM versions have a bug in SelectionDAG that causes
-      # miscompilations around conditional poisions. This was exposed due to
-      # Rust 1.97.0 exercising the involved code path heavily and generating
-      # segfaulting code. The patch was made to LLVM 23, but the tests have
-      # many conflicts, so we vendor a version-specific modified version.
-      #
-      # This should be backported to older LLVM versions as well, but this
-      # has not yet been done in order to ship the more important fixes
-      # quickly.
-      #
-      # Rust issue: https://github.com/rust-lang/rust/issues/159035
-      # LLVM issue: https://github.com/llvm/llvm-project/issues/208611
-      # LLVM PR: https://github.com/llvm/llvm-project/pull/208683
-      (getVersionFile "llvm/sdag-freeze-condition-in-select-of-load-fold.patch")
-    ]
-    ++ lib.optionals (lib.versions.major release_version == "22") [
-      # Same issue and fix as above, for LLVM 22. While LLVM 22 was EOL at
-      # the time of the LLVM PR, and was thus not backported upstream, the
-      # backport was made to Rust's LLVM fork on LLVM 22.1. Accordingly, we
-      # fetch the patch from there.
-      (fetchpatch {
-        name = "llvm-22-sdag-freeze-condition-in-select-of-load-fold.patch";
-        url = "https://github.com/rust-lang/llvm-project/commit/abcef279cd33492fe8301c8873fc535fa4dbf0d5.patch";
-        stripLen = 1;
-        hash = "sha256-HHVMVL7ZWiZkbfnD37zYxFWnfvI3LNS0Z2oFHhOaZsU=";
-      })
-    ]
-    ++ lib.optionals (lib.versionOlder release_version "22") [
-      # Fixes incorrect template specializations that cause building LLVM to fail to build after Darwin bumps its
-      # system libc++ headers to 22.1.6+apple-sdk-27.0. These definitions were also UB apparently.
-      # See: https://github.com/llvm/llvm-project/pull/160804
-      (getVersionFile "llvm/get-rid-of-incorrect-std-template-specializations.patch")
-    ]
-    ++ lib.optionals (lib.versionOlder release_version "23") [
-      # As of macOS 27 (and iOS 27, etc), the Darwin version number is the same as the OS version number.
-      # This change breaks target parsing because `darwin27` is incorrectly interpreted as macOS 28.
-      # This patch is a backport of the target parsing changes in LLVM 23, which fixes the problem.
-      # Hopefully, Apple does not change the version number scheme again any time soon.
-      (getVersionFile "llvm/backport-darwin-triple-parsing.patch")
-    ]
-    ++ lib.optionals (lib.versionOlder release_version "22") [
-      # Needed to add arm64e.x1 support, as the enum name differs from the architecture name
-      (getVersionFile "llvm/llvm-textapi-separate-arch-name-enum-label.patch")
-    ]
-    ++ lib.optionals (lib.versionOlder release_version "23") [
-      # Needed to link with the macOS 27 sdk, as it has libraries linked for arm64e.x1
-      # a new arm64 subtype that gives more pointer authentication machinery.
-      # Vendored backport of the patch for LLVM 23
-      (getVersionFile "llvm/backport-minimal-arm64e_x1-support.patch")
-    ]
-    ++ lib.optionals (lib.versionOlder release_version "23") [
-      # macOS 27 requires the string pool to be pointer-aligned when dylibs are linked against the 27.0 SDK.
-      # While ld64 does align them correctly, they are misaligned by LLVM’s `strip`.
-      # See: https://github.com/llvm/llvm-project/issues/203678
-      (getVersionFile "llvm/align-__linkedit-entries-to-pointer-size.patch")
-    ];
+        # `lit` has a mode where it executes run lines as a shell script which is
+        # constructs; this is problematic for macOS because it means that there's
+        # another process in between `lit` and the binaries being tested. As noted
+        # above, this means that `DYLD_LIBRARY_PATH` is cleared which means that our
+        # tests fail with dyld errors.
+        #
+        # To get around this we patch `lit` to reintroduce `DYLD_LIBRARY_PATH`, when
+        # present in the test configuration.
+        #
+        # It's not clear to me why this isn't an issue for LLVM developers running
+        # on macOS (nothing about this _seems_ nix specific)..
+        (getVersionFile "llvm/lit-shell-script-runner-set-dyld-library-path.patch")
+      ]
+      ++
+        lib.optional (lib.versionOlder release_version "19")
+          # Add missing include headers to build against gcc-15:
+          #   https://github.com/llvm/llvm-project/pull/101761
+          (
+            fetchpatch {
+              url = "https://github.com/llvm/llvm-project/commit/7e44305041d96b064c197216b931ae3917a34ac1.patch";
+              hash = "sha256-1htuzsaPHbYgravGc1vrR8sqpQ/NSQ8PUZeAU8ucCFk=";
+              stripLen = 1;
+            }
+          )
+      ++ lib.optionals (lib.versions.major release_version == "18") [
+        # Reorgs one test so the next patch applies
+        (fetchpatch {
+          name = "osabi-test-reorg.patch";
+          url = "https://github.com/llvm/llvm-project/commit/06cecdc60ec9ebfdd4d8cdb2586d201272bdf6bd.patch";
+          stripLen = 1;
+          hash = "sha256-s9GZTNgzLS511Pzh6Wb1hEV68lxhmLWXjlybHBDMhvM=";
+        })
+        # Sets the OSABI for OpenBSD, needed for an LLD patch for OpenBSD.
+        # https://github.com/llvm/llvm-project/pull/98553
+        (fetchpatch {
+          name = "mc-set-openbsd-osabi.patch";
+          url = "https://github.com/llvm/llvm-project/commit/b64c1de714c50bec7493530446ebf5e540d5f96a.patch";
+          stripLen = 1;
+          hash = "sha256-fqw5gTSEOGs3kAguR4tINFG7Xja1RAje+q67HJt2nGg=";
+        })
+        # Fix build with gcc15
+        # https://github.com/llvm/llvm-project/commit/8f39502b85d34998752193e85f36c408d3c99248
+        # https://github.com/llvm/llvm-project/commit/7abf44069aec61eee147ca67a6333fc34583b524
+        ./llvm-add-include-cstdint.patch
+      ]
+      ++ lib.optionals (lib.versionOlder release_version "19") [
+        # Fixes test-suite on glibc 2.40 (https://github.com/llvm/llvm-project/pull/100804)
+        (fetchpatch {
+          url = "https://github.com/llvm/llvm-project/commit/1e8df9e85a1ff213e5868bd822877695f27504ad.patch";
+          hash = "sha256-mvBlG2RxpZPFnPI7jvCMz+Fc8JuM15Ye3th1FVZMizE=";
+          stripLen = 1;
+        })
+      ]
+      ++ lib.optionals enablePolly [
+        # Just like the `gnu-install-dirs` patch, but for `polly`.
+        (getVersionFile "llvm/gnu-install-dirs-polly.patch")
+        # Just like the `llvm-lit-cfg` patch, but for `polly`.
+        (getVersionFile "llvm/polly-lit-cfg-add-libs-to-dylib-path.patch")
+      ]
+      ++
+        lib.optional (lib.versions.major release_version == "20")
+          # Test failure on riscv64, fixed in llvm 21
+          # https://github.com/llvm/llvm-project/issues/150818
+          (
+            fetchpatch {
+              url = "https://github.com/llvm/llvm-project/commit/bd49bbaaafc98433a2cb4e95ce25b7a201baf5a5.patch";
+              hash = "sha256-3hkbYPUVRAtWpo5qBmc2jLZLivURMx8T0GQomvNZesc=";
+              stripLen = 1;
+            }
+          )
+      ++ lib.optionals (lib.versions.major release_version == "21") [
+        # Several LLVM versions have a bug in SelectionDAG that causes
+        # miscompilations around conditional poisions. This was exposed due to
+        # Rust 1.97.0 exercising the involved code path heavily and generating
+        # segfaulting code. The patch was made to LLVM 23, but the tests have
+        # many conflicts, so we vendor a version-specific modified version.
+        #
+        # This should be backported to older LLVM versions as well, but this
+        # has not yet been done in order to ship the more important fixes
+        # quickly.
+        #
+        # Rust issue: https://github.com/rust-lang/rust/issues/159035
+        # LLVM issue: https://github.com/llvm/llvm-project/issues/208611
+        # LLVM PR: https://github.com/llvm/llvm-project/pull/208683
+        (getVersionFile "llvm/sdag-freeze-condition-in-select-of-load-fold.patch")
+      ]
+      ++ lib.optionals (lib.versions.major release_version == "22") [
+        # Same issue and fix as above, for LLVM 22. While LLVM 22 was EOL at
+        # the time of the LLVM PR, and was thus not backported upstream, the
+        # backport was made to Rust's LLVM fork on LLVM 22.1. Accordingly, we
+        # fetch the patch from there.
+        (fetchpatch {
+          name = "llvm-22-sdag-freeze-condition-in-select-of-load-fold.patch";
+          url = "https://github.com/rust-lang/llvm-project/commit/abcef279cd33492fe8301c8873fc535fa4dbf0d5.patch";
+          stripLen = 1;
+          hash = "sha256-HHVMVL7ZWiZkbfnD37zYxFWnfvI3LNS0Z2oFHhOaZsU=";
+        })
+      ]
+      ++ lib.optionals (lib.versionOlder release_version "22") [
+        # Fixes incorrect template specializations that cause building LLVM to fail to build after Darwin bumps its
+        # system libc++ headers to 22.1.6+apple-sdk-27.0. These definitions were also UB apparently.
+        # See: https://github.com/llvm/llvm-project/pull/160804
+        (getVersionFile "llvm/get-rid-of-incorrect-std-template-specializations.patch")
+      ]
+      ++ lib.optionals (lib.versionOlder release_version "23") [
+        # As of macOS 27 (and iOS 27, etc), the Darwin version number is the same as the OS version number.
+        # This change breaks target parsing because `darwin27` is incorrectly interpreted as macOS 28.
+        # This patch is a backport of the target parsing changes in LLVM 23, which fixes the problem.
+        # Hopefully, Apple does not change the version number scheme again any time soon.
+        (getVersionFile "llvm/backport-darwin-triple-parsing.patch")
+      ]
+      ++ lib.optionals (lib.versionOlder release_version "22") [
+        # Needed to add arm64e.x1 support, as the enum name differs from the architecture name
+        (getVersionFile "llvm/llvm-textapi-separate-arch-name-enum-label.patch")
+      ]
+      ++ lib.optionals (lib.versionOlder release_version "23") [
+        # Needed to link with the macOS 27 sdk, as it has libraries linked for arm64e.x1
+        # a new arm64 subtype that gives more pointer authentication machinery.
+        # Vendored backport of the patch for LLVM 23
+        (getVersionFile "llvm/backport-minimal-arm64e_x1-support.patch")
+      ]
+      ++ lib.optionals (lib.versionOlder release_version "23") [
+        # macOS 27 requires the string pool to be pointer-aligned when dylibs are linked against the 27.0 SDK.
+        # While ld64 does align them correctly, they are misaligned by LLVM’s `strip`.
+        # See: https://github.com/llvm/llvm-project/issues/203678
+        (getVersionFile "llvm/align-__linkedit-entries-to-pointer-size.patch")
+      ]
+      ++ lib.optionals ((lib.versionOlder release_version "23") && (lib.versionAtLeast python3.version "3.15")) [
+        (fetchpatch {
+          url = "https://github.com/llvm/llvm-project/commit/0b6a1ef4297bb839fe26041602d32411358e0032.patch";
+          stripLen = 1;
+          hash = "sha256-r5/sHdM8pqxZuCAYa2BtfoREXPav6bi6NCFy65ZezM4=";
+        })
+      ];
 
     nativeBuildInputs = [
       cmake
