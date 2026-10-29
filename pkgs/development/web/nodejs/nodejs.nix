@@ -485,6 +485,8 @@ let
             ++ lib.optional (
               majorVersion == "22" && stdenv.buildPlatform.isDarwin
             ) "test/sequential/test-http-server-request-timeouts-mixed.js"
+            # CN no longer consulted for server name verification
+            ++ lib.optional (lib.versionAtLeast openssl.version "4.1") "test-x509-escaping"
           )
         }"
       ];
