@@ -11,7 +11,7 @@ stdenv.mkDerivation (finalAttrs: {
   version = "1.8.0";
 
   src = fetchurl {
-    url = "https://rdfind.pauldreik.se/rdfind-${finalAttrs.version}.tar.gz";
+    url = "https://github.com/pauldreik/rdfind/releases/download/releases%2F${finalAttrs.version}/rdfind-${finalAttrs.version}.tar.gz";
     sha256 = "sha256-Ci0NMgAswtwBNO57ZJvMgR7PsvjZ9nKqR2qFEVLnrzU=";
   };
 
