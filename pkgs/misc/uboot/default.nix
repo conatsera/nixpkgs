@@ -9,7 +9,7 @@
   installShellFiles,
   libuuid,
   ncurses,
-  openssl,
+  openssl_3_5,
   rkbin,
   swig,
   which,
@@ -44,7 +44,7 @@ let
     ncurses # tools/kwboot
     libuuid # tools/mkeficapsule
     gnutls # tools/mkeficapsule
-    openssl # tools/mkimage and tools/env/fw_printenv
+    openssl_3_5 # tools/mkimage and tools/env/fw_printenv
   ];
 
   buildUBoot = lib.makeOverridable (
