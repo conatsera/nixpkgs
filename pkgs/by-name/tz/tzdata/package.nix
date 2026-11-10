@@ -97,6 +97,10 @@ stdenv.mkDerivation (finalAttrs: {
 
   doCheck = true;
   checkTarget = "check";
+  checkFlags = [
+    # use a deterministic timestamp for the check, so that it doesn't fail after Nov 1st when British Columbia remained on PDT
+    "CHECK_NOW_TIMESTAMP=$$(date -r version +%s)"
+  ];
 
   installFlags = lib.optionals (stdenv.buildPlatform != stdenv.hostPlatform) [
     "zic=${buildPackages.tzdata.bin}/bin/zic"
