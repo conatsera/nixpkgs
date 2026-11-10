@@ -4,6 +4,7 @@
   fetchFromGitHub,
   hatch-vcs,
   hatchling,
+  hatch-fancy-pypi-readme,
   pytest-asyncio,
   pytest-mock,
   pytest-timeout,
@@ -13,19 +14,20 @@
 
 buildPythonPackage (finalAttrs: {
   pname = "filelock";
-  version = "4.2.4";
+  version = "4.2.9";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "tox-dev";
     repo = "filelock";
     tag = finalAttrs.version;
-    hash = "sha256-oN4nr4p/vPpg5620LEpqYILofYl2rpaPN5lJqySR6ZE=";
+    hash = "sha256-DWedZhF0Ydu6xGVPiPx8cu1bUXORZDAydU7lr6mIJsM=";
   };
 
   build-system = [
     hatch-vcs
     hatchling
+    hatch-fancy-pypi-readme
   ];
 
   nativeCheckInputs = [
