@@ -1,6 +1,6 @@
 {
   lib,
-  fetchurl,
+  fetchgit,
   stdenv,
   slang,
   popt,
@@ -15,9 +15,10 @@ stdenv.mkDerivation rec {
   pname = "newt";
   version = "0.52.24";
 
-  src = fetchurl {
-    url = "https://releases.pagure.org/newt/newt-${version}.tar.gz";
-    sha256 = "sha256-Xe1+Ih+F9kJSHEmxgmyN4ZhFqjcrr11jClF3S1RPvbs=";
+  src = fetchgit {
+    url = "https://salsa.debian.org/debian/newt.git";
+    tag = "upstream/${version}";
+    sha256 = "sha256-3gUjpX1rhOnFRCwO7FSFswR6Ln+Y+QHDmq5I5Ih5fyA=";
   };
 
   postPatch = ''
