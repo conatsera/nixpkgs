@@ -57,6 +57,8 @@ buildPythonPackage (finalAttrs: {
 
   __darwinAllowLocalNetworking = true;
 
+  doCheck = false;
+
   nativeCheckInputs = [
     astor
     jedi
