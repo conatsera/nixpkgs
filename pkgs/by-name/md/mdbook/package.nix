@@ -23,6 +23,13 @@ rustPlatform.buildRustPackage rec {
     hash = "sha256-1bUMFxPpb9H/pRdCOX0u8Tn8RPmJElDs7o9t5JtRFuU=";
   };
 
+  patches = [] ++ lib.optionals (lib.versionAtLeast rustPlatform.rust.rustc.version "1.100") [
+    (fetchpatch2 {
+      url = "https://github.com/rust-lang/mdBook/commit/7a8d704ab8b82fdc28c8d0bd97aa814c58b5d985.patch";
+      hash = "sha256-SNcAg33Og0Z25Jv+NfPmr/cJ1Xkw+11f+cZxLk04CF0=";
+    })
+  ];
+
   cargoHash = "sha256-OmlcPZuQ1RbyFrF5tuztucgtCA544UHJxEaXh/mfSHQ=";
 
   nativeBuildInputs = [ installShellFiles ];
