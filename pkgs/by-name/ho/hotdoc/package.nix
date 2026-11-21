@@ -8,6 +8,7 @@
   pkg-config,
   cmake,
   flex,
+  git,
   glib,
   json-glib,
   libxml2,
@@ -17,12 +18,12 @@
 
 python3Packages.buildPythonApplication rec {
   pname = "hotdoc";
-  version = "0.17.4";
+  version = "0.18.3";
   pyproject = true;
 
   src = fetchPypi {
     inherit pname version;
-    hash = "sha256-xNXf9kfwOqh6HS0GA10oGe3QmbkWNeOy7jkIKTV66fw=";
+    hash = "sha256-zyKXfK5oyi8eIj3JASWNy70OB+ypJNgVbE/JSlTK1As=";
   };
 
   patches = [
@@ -30,23 +31,13 @@ python3Packages.buildPythonApplication rec {
       clang = lib.getExe llvmPackages.clang;
       libclang_lib_dir = "${lib.getLib llvmPackages.libclang}/lib";
     })
-
-    # Fix build with gcc15
-    (fetchpatch {
-      name = "hotdoc-fix-c_comment_scanner-function-prototypes-gcc15.patch";
-      url = "https://github.com/hotdoc/hotdoc/commit/adf8518431fafb78c9b47862a0a9a58824b6a421.patch";
-      hash = "sha256-5y50Yk+AjV3aSk8H3k9od/Yvy09FyQQOcVOAcstQnw8=";
-    })
   ];
-
-  postPatch = ''
-    patch -p1 -d cmark -i ${./fix-cmake-4.patch}
-  '';
 
   nativeBuildInputs = [
     pkg-config
     cmake
     flex
+    git
   ];
 
   buildInputs = [
@@ -55,7 +46,7 @@ python3Packages.buildPythonApplication rec {
     libxml2
   ];
 
-  build-system = with python3Packages; [ setuptools ];
+  build-system = with python3Packages; [ setuptools meson-python ];
 
   dependencies = with python3Packages; [
     appdirs

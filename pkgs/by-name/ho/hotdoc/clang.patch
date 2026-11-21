@@ -1,23 +1,23 @@
 diff --git a/hotdoc/extensions/c/c_extension.py b/hotdoc/extensions/c/c_extension.py
-index 1cfd5b3..1e1926f 100644
+index 0481877..b5a875c 100644
 --- a/hotdoc/extensions/c/c_extension.py
 +++ b/hotdoc/extensions/c/c_extension.py
-@@ -44,14 +44,6 @@ from hotdoc.utils.loggable import (info as core_info, warn, Logger,
+@@ -43,14 +43,6 @@ from hotdoc.extensions.c.utils import CCommentExtractor
+ from hotdoc.utils.loggable import (info as core_info, warn, Logger,
                                     debug as core_debug)
- 
  
 -LLVM_CONFIG = os.environ.get("LLVM_CONFIG")
 -if LLVM_CONFIG is None:
 -    LLVM_CONFIG = shutil.which('llvm-config')
 -
 -if LLVM_CONFIG is None:
--    raise ImportError()
+-    raise ImportError('no llvm-config found')
 -
 -
  def ast_node_is_function_pointer(ast_node):
      if ast_node.kind == cindex.TypeKind.POINTER and \
              ast_node.get_pointee().get_result().kind != \
-@@ -80,42 +72,26 @@ Logger.register_warning_code('clang-headers-not-found', HotdocException,
+@@ -79,42 +71,26 @@ Logger.register_warning_code('clang-headers-not-found', HotdocException,
                               'c-extension')
  
  
