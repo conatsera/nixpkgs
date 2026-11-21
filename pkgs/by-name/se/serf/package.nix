@@ -5,6 +5,7 @@
   apr,
   scons,
   openssl,
+  openssl_3_5,
   aprutil,
   zlib,
   libkrb5,
@@ -13,7 +14,12 @@
   fetchpatch,
 }:
 
-stdenv.mkDerivation (finalAttrs: {
+stdenv.mkDerivation (finalAttrs:
+let
+  openssl' = if lib.versionAtLeast openssl.version "4.0"
+    then openssl_3_5
+    else openssl;
+in {
   pname = "serf";
   version = "1.3.10";
 
@@ -28,7 +34,7 @@ stdenv.mkDerivation (finalAttrs: {
   ];
   buildInputs = [
     apr
-    openssl
+    openssl'
     aprutil
     zlib
     libiconv
@@ -50,7 +56,7 @@ stdenv.mkDerivation (finalAttrs: {
     appendToVar sconsFlags "APR=$(echo ${apr.dev}/bin/*-config)"
     appendToVar sconsFlags "APU=$(echo ${aprutil.dev}/bin/*-config)"
     appendToVar sconsFlags "CC=$CC"
-    appendToVar sconsFlags "OPENSSL=${openssl}"
+    appendToVar sconsFlags "OPENSSL=${openssl'}"
     appendToVar sconsFlags "ZLIB=${zlib}"
   ''
   + lib.optionalString (!stdenv.hostPlatform.isCygwin) ''
