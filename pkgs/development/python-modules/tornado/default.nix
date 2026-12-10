@@ -20,14 +20,14 @@
 
 buildPythonPackage (finalAttrs: {
   pname = "tornado";
-  version = "6.6.0";
+  version = "6.6.2";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "tornadoweb";
     repo = "tornado";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-XFPjCpkN6gTYkgopY9UIBqdx7nnL5MyaB70PmGNFpy8=";
+    hash = "sha256-+lAXZn7SbgODZKkOV01U6YEwH4H8iwcZLNiRZsEtKKQ=";
   };
 
   build-system = [ setuptools ];
